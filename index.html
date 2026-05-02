@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAIDARA XP - Deutsch Prüfungen</title>
+    <style>
+        :root { --primary: #2563eb; --hoeren: #f59e0b; --bg: #f8fafc; --dark: #1e293b; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 0; }
+        .header { background: var(--dark); color: white; padding: 25px; text-align: center; border-bottom: 5px solid var(--primary); }
+        .container { max-width: 800px; margin: 20px auto; padding: 0 20px; }
+        
+        .accordion-item { background: white; border-radius: 12px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .accordion-header { padding: 20px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: bold; transition: 0.3s; }
+        .level-1 { background: var(--hoeren); color: white; font-size: 20px; }
+        .level-2 { background: #f1f5f9; color: var(--dark); border-right: 5px solid var(--primary); font-size: 18px; }
+        
+        .accordion-content { display: none; padding: 15px; }
+        .accordion-content.active { display: block; }
+
+        .exams-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 600px) { .exams-grid { grid-template-columns: 1fr; } }
+
+        .exam-btn { display: block; width: 100%; padding: 12px; background: white; border: 1px solid #ddd; border-radius: 8px; text-align: right; cursor: pointer; transition: 0.3s; font-size: 14px; }
+        .exam-btn:hover { background: var(--primary); color: white; }
+
+        #quizModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-body { background: white; width: 90%; max-width: 500px; padding: 30px; border-radius: 20px; text-align: center; position: relative; max-height: 85vh; overflow-y: auto; }
+        .option-btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: 2px solid #e2e8f0; border-radius: 12px; cursor: pointer; background: white; font-size: 16px; }
+        .close-x { position: absolute; top: 15px; left: 20px; cursor: pointer; font-size: 28px; color: #94a3b8; }
+        #nextBtn { display: none; margin-top: 20px; padding: 12px 30px; background: var(--dark); color: white; border: none; border-radius: 8px; cursor: pointer; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>HAIDARA XP 🎓</h1>
+    <p>نظام تدريبات اللغة الألمانية</p>
+</div>
+
+<div class="container">
+    <div class="accordion-item">
+        <div class="accordion-header level-1" onclick="toggleAccordion('hoerenContent')">
+            <span>🎧 قسم Hören (الاستماع)</span>
+            <span>▼</span>
+        </div>
+        <div id="hoerenContent" class="accordion-content">
+            <div class="accordion-item" style="box-shadow: none; border: 1px solid #eee;">
+                <div class="accordion-header level-2" onclick="toggleAccordion('teil1Content')">
+                    <span>📄 Teil 1 (الجزء الأول)</span>
+                    <span>▼</span>
+                </div>
+                <div id="teil1Content" class="accordion-content">
+                    <div class="exams-grid" id="examsGrid">
+                        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="quizModal">
+    <div class="modal-body">
+        <span class="close-x" onclick="closeModal()">×</span>
+        <div id="qProgress" style="font-weight:bold; color: #64748b;"></div>
+        <h3 id="mTitle" style="color: var(--primary);"></h3>
+        <hr>
+        <p id="mQuestion" style="font-size: 18px; margin: 20px 0; font-weight: bold;"></p>
+        <div id="mOptions"></div>
+        <p id="mResult" style="font-weight: bold; margin-top: 15px;"></p>
+        <button id="nextBtn" onclick="loadNextQuestion()">السؤال التالي ←</button>
+    </div>
+</div>
+
+<script>
+    const allExams = {
+        // ... (الدورات من 1 إلى 12 تبقى كما هي تماماً)
+        1: [{ q: "1- Die neue Lebensmittelabteilung im Café ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "2- Das Café bietet?", options: ["Verschiedene Angebote", "Nur Kaffee", "Keine Angebote"], correct: 0 }, { q: "3- Zug schädigung Weg geschlossen ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- Der Passagier nach Graz?", options: ["Ticket umtauschen", "Bleibt im Bahnhof", "Kauft neu"], correct: 0 }, { q: "5- 5 Minuten gewinnen ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "6- Was machen die Personen?", options: ["Ein Quiz", "Ein Interview", "Ein Gespräch"], correct: 0 }, { q: "7- Präsentation früher gehalten ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Was sollte ein Mädchen tun?", options: ["Rat geben", "Einkaufen", "Sport"], correct: 0 }, { q: "9- Nur für Trainer ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Basketball mit Klaus.", options: ["Klaus spielt mit", "Klaus ist nicht da", "Klaus spielt Fußball"], correct: 0 }],
+        2: [{ q: "1- Frau Fragen Bestellung ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "2- Lieferung?", options: ["Nach Wunsch", "Per Post", "Abholung"], correct: 0 }, { q: "3- Radioprogramm ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- 5 Minuten?", options: ["Geld gewinnen", "Auto gewinnen", "Nichts"], correct: 0 }, { q: "5- Konzert ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "6- Wo?", options: ["Ausstellung", "Park", "Kino"], correct: 0 }, { q: "7- Einzug ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Warum Anruf?", options: ["Schlüssel holen", "Ticket", "Absagen"], correct: 0 }, { q: "9- Umzug verschoben ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "10- Im Haus gemacht?", options: ["Fenster", "Wände", "Dach"], correct: 0 }],
+        3: [{ q: "1- Stadtrundfahrt Wien ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "2- Nachmittag?", options: ["Spaziergang", "Busfahrt", "Museum"], correct: 0 }, { q: "3- Info Messe ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- Ende Messe?", options: ["Sonntag 18 Uhr", "Samstag", "Freitag"], correct: 0 }, { q: "5- Sporttrainerin ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "6- Aufgabe?", options: ["Ausweis abholen", "Kurs", "Kleidung"], correct: 0 }, { q: "7- Fahrradgeschäfte ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Angebot?", options: ["Sicherheitstraining", "Verkauf", "Reparatur"], correct: 0 }, { q: "9- Lehrer/Schüler ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Dokument?", options: ["Geburtsurkunde", "Foto", "Zeugnis"], correct: 0 }],
+        4: [{ q: "1- Verkehrsprobleme Nebel ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "2- Empfehlung?", options: ["Vorsichtig", "Verlassen", "Umkehren"], correct: 0 }, { q: "3- Auto abholen ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- Was tun?", options: ["Zurückrufen", "Vorbeikommen", "E-Mail"], correct: 0 }, { q: "5- Neueröffnung ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "6- Natur?", options: ["Bilder", "Blumen", "Bio"], correct: 0 }, { q: "7- Sebastian Rat ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Erfahrung?", options: ["Präsentationen", "Kochen", "Reisen"], correct: 0 }, { q: "9- Termin ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Problem Bruder?", options: ["Lernen", "Zeit", "Krank"], correct: 0 }],
+        5: [{ q: "1- Schifffahrt Rhein ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "2- Essen?", options: ["Bordrestaurant", "Café", "Nichts"], correct: 0 }, { q: "3- Verspätung ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "4- Nächster Zug?", options: ["Mannheim", "Berlin", "Paris"], correct: 0 }, { q: "5- Termin verschoben ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "6- Aufgabe?", options: ["Schlüssel", "Vertrag", "Anrufen"], correct: 0 }, { q: "7- Geburtstag ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Mitbringen?", options: ["Musik", "Essen", "Getränke"], correct: 0 }, { q: "9- Kurs morgen ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Treffpunkt?", options: ["Computerraum", "Cafeteria", "Eingang"], correct: 0 }],
+        6: [{ q: "1- Optiker: teurer ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "2- Preis?", options: ["350 Euro", "250 Euro", "100 Euro"], correct: 0 }, { q: "3- Flüge ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- Flug?", options: ["Genf", "London", "Rom"], correct: 0 }, { q: "5- Ausflug ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "6- Abfahrt?", options: ["Früh", "Mittags", "Abends"], correct: 0 }, { q: "7- Lehrer fehlt ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Schüler?", options: ["Bibliothek", "Heim", "Warten"], correct: 0 }, { q: "9- Film Nürnberg ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Drehort?", options: ["Altstadt", "Studio", "Berlin"], correct: 0 }],
+        7: [{ q: "1- Reiseführer ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "2- Morgen?", options: ["Zoo", "Schloss", "Markt"], correct: 0 }, { q: "3- Wohnungsangebote ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- Miete?", options: ["Heizung inkl.", "Ohne Strom", "Teuer"], correct: 0 }, { q: "5- Ferien Programm ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "6- Treffen ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "7- Strecke ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "8- Halt?", options: ["Bonn", "Köln", "Mainz"], correct: 0 }, { q: "9- Küche ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Schritt?", options: ["Angebot", "Liefertermin", "Zahlung"], correct: 0 }],
+        8: [{ q: "1- Info Film ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "2- Weg?", options: ["E-Mail", "Telefon", "Post"], correct: 0 }, { q: "3- Kreditkarte ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "4- Vorteil?", options: ["Überall", "Gebührenfrei", "Design"], correct: 0 }, { q: "5- Mutter/Mann ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "6- Sohn?", options: ["Aufräumen", "Hund", "Einkaufen"], correct: 0 }, { q: "7- Theater ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Preis?", options: ["8 Euro", "15 Euro", "Gratis"], correct: 0 }, { q: "9- Sicherheit Flughafen ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Flug?", options: ["Wien", "Zürich", "Madrid"], correct: 0 }],
+        9: [{ q: "1- Radio Sport ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "2- Anreise?", options: ["Bus / U-Bahn", "Auto", "Zu Fuß"], correct: 0 }, { q: "3- Kletterkurs ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "4- Wunsch?", options: ["Schwimmen", "Tanzen", "Yoga"], correct: 0 }, { q: "5- Museum ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "6- Obergeschoss?", options: ["Essen", "Statuen", "Garten"], correct: 0 }, { q: "7- Wettbewerb ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Gewinn?", options: ["Berlin Reise", "Fahrrad", "Geld"], correct: 0 }, { q: "9- Umzug ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "10- Wochenende?", options: ["Golfplatz", "Packen", "Kaufen"], correct: 0 }],
+        10: [{ q: "1- Professor ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "2- Hilfe?", options: ["Lehrer/Eltern", "Schüler", "Hausmeister"], correct: 0 }, { q: "3- Bank ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- Vorschlag?", options: ["Termin", "Kündigen", "Abheben"], correct: 0 }, { q: "5- Kinder ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "6- Aktivität?", options: ["Ballspiele", "Klavier", "Hausaufgaben"], correct: 0 }, { q: "7- Schul-Event ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "8- Verkauf?", options: ["Essen", "Kleidung", "Spielzeug"], correct: 0 }, { q: "9- Film ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Danach?", options: ["Diskussion", "Buffet", "Konzert"], correct: 0 }],
+        11: [{ q: "1- Pizzeria ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "2- Wann?", options: ["Wochenende", "Täglich", "Freitags"], correct: 0 }, { q: "3- Polizei ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- Befehl?", options: ["Langsam", "Ranfahren", "Licht"], correct: 0 }, { q: "5- Supermarkt ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "6- Süßigkeiten?", options: ["2. Stock", "Erdgeschoss", "Kasse"], correct: 0 }, { q: "7- Brandenburg ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "8- Vorsicht?", options: ["Radfahrer", "Autofahrer", "Wanderer"], correct: 0 }, { q: "9- Band ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 }, { q: "10- Band?", options: ["Selbstorganisation", "Manager", "Suche"], correct: 0 }],
+        12: [{ q: "1- Einzelzimmer ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "2- Bedingung?", options: ["Früh", "Bar", "Mitglied"], correct: 0 }, { q: "3- Bahnhof ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "4- Folge?", options: ["Ausfall", "Schneller", "Gleiswechsel"], correct: 0 }, { q: "5- Magazin ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "6- Genre?", options: ["Krimi", "Kochbuch", "Reisebericht"], correct: 0 }, { q: "7- Dank ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "8- Versprechen?", options: ["Geschenk", "Geld", "Gartenhilfe"], correct: 0 }, { q: "9- Wetter ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 }, { q: "10- Pilot?", options: ["Sitzen bleiben", "Handys aus", "Gurte"], correct: 0 }],
+
+        // إضافة الدورة 13 (من الصور الجديدة)
+        13: [
+            { q: "1- Leonie möchte ihr Haus einrichten ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 },
+            { q: "2- Wie wird der Preis für das Sofa reduziert?", options: ["Direkt im Internet (Online)", "Im Laden", "Durch Gutschein"], correct: 0 },
+            { q: "3- Im Text geht es um den Kauf von Möbeln ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 },
+            { q: "4- Das Sofa ist?", options: ["Nicht geeignet", "Sehr teuer", "Perfekt"], correct: 0 },
+            { q: "5- Ein Hotel hat das Checkpoint-Einheit kontaktiert ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 },
+            { q: "6- Was ist passiert?", options: ["Preisanstieg / Mehr kosten", "Hotel geschlossen", "Neuer Besitzer"], correct: 0 },
+            { q: "7- Ein Date beim Frisör ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 },
+            { q: "8- Bis wann?", options: ["Bis Montag", "Bis morgen", "Bis heute Abend"], correct: 0 },
+            { q: "9- Der Anrufer möchte Termine eröffnen ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 },
+            { q: "10- Was macht sie?", options: ["Sie ruft zurück", "Sie geht hin", "Sie sagt ab"], correct: 0 }
+        ],
+
+        // إضافة الدورة 14 (من الصور الجديدة)
+        14: [
+            { q: "1- Heute scheint in ganz Deutschland die Sonne ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 },
+            { q: "2- Wie wird das Wetter in den kommenden Tagen?", options: ["Windig", "Sonnig", "Regnerisch"], correct: 0 },
+            { q: "3- Das Wetter wird überall in Deutschland besser ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 },
+            { q: "4- Wo wird das Wetter kühl?", options: ["Im Westen", "Im Norden", "Im Süden"], correct: 0 },
+            { q: "5- Das Wetter am Wochenende ist gut ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 0 },
+            { q: "6- Was passiert am nächsten Tag?", options: ["Es regnet / regنت", "Es wird heiß", "Es bleibt sonnig"], correct: 0 },
+            { q: "7- Wetterverhältnisse in Nord-Deutschland ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 },
+            { q: "8- Wann wird es sonnig?", options: ["Am Sonntag", "Am Samstag", "Am Montag"], correct: 0 },
+            { q: "9- Wettermeldungen über die Wetterlage im Westen ...", options: ["Richtig (صح)", "Falsch (خطأ)"], correct: 1 },
+            { q: "10- Wie wird das Wetter am Sonntag?", options: ["Regnerisch", "Sonnig", "Windig"], correct: 0 }
+        ]
+    };
+
+    function toggleAccordion(id) {
+        const content = document.getElementById(id);
+        content.classList.toggle('active');
+    }
+
+    window.onload = function() {
+        const grid = document.getElementById('examsGrid');
+        // توليد الأزرار لجميع الدورات الـ 14
+        for (let i = 1; i <= 14; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'exam-btn';
+            btn.innerHTML = `🏁 دورة رقم ${i}`;
+            btn.onclick = () => startQuiz(i);
+            grid.appendChild(btn);
+        }
+    };
+
+    let currentQuestions = [];
+    let currentIdx = 0;
+
+    function startQuiz(examNum) {
+        currentQuestions = allExams[examNum];
+        currentIdx = 0;
+        document.getElementById('quizModal').style.display = 'flex';
+        document.getElementById('mTitle').innerText = `الدورة رقم ${examNum}`;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const qData = currentQuestions[currentIdx];
+        document.getElementById('qProgress').innerText = `سؤال ${currentIdx + 1} من ${currentQuestions.length}`;
+        document.getElementById('mQuestion').innerText = qData.q;
+        document.getElementById('mResult').innerText = '';
+        document.getElementById('nextBtn').style.display = 'none';
+        const container = document.getElementById('mOptions');
+        container.innerHTML = '';
+        qData.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(idx, qData.correct, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, correct, btn) {
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => b.onclick = null);
+        if(selected === correct) {
+            btn.style.background = '#10b981'; btn.style.color = 'white';
+            document.getElementById('mResult').innerText = 'إجابة صحيحة ✅';
+            document.getElementById('mResult').style.color = '#10b981';
+        } else {
+            btn.style.background = '#ef4444'; btn.style.color = 'white';
+            document.getElementById('mResult').innerText = 'إجابة خاطئة ❌';
+            document.getElementById('mResult').style.color = '#ef4444';
+            btns[correct].style.border = "2px solid #10b981";
+        }
+        document.getElementById('nextBtn').style.display = 'inline-block';
+    }
+
+    function loadNextQuestion() {
+        currentIdx++;
+        if(currentIdx < currentQuestions.length) showQuestion();
+        else {
+            document.getElementById('mQuestion').innerText = "🏆 أحسنت! لقد أنهيت هذه الدورة بنجاح.";
+            document.getElementById('mOptions').innerHTML = '';
+            document.getElementById('nextBtn').style.display = 'none';
+        }
+    }
+
+    function closeModal() { document.getElementById('quizModal').style.display = 'none'; }
+</script>
+</body>
+</html>
